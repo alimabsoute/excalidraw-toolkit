@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excalidraw Toolkit Browser</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card-bg: #ffffff;
+    --border: #e5e7eb;
+    --text: #1a1a1a;
+    --text-secondary: #6b7280;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --tag-bg: #f3f4f6;
+    --tag-text: #374151;
+    --sidebar-bg: #ffffff;
+    --section-bg: #f9fafb;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Header */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+  }
+
+  .header h1 span { color: var(--accent); }
+
+  .search-box {
+    flex: 1;
+    max-width: 480px;
+    position: relative;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 10px 16px 10px 40px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    background: var(--section-bg);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .search-box input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+    background: #fff;
+  }
+
+  .search-box::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E") no-repeat;
+  }
+
+  .stats {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    padding: 0 32px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-tab {
+    padding: 14px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .nav-tab:hover { color: var(--text); }
+
+  .nav-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .nav-tab .count {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-left: 6px;
+  }
+
+  .nav-tab.active .count {
+    background: rgba(59,130,246,0.1);
+    color: var(--accent);
+  }
+
+  /* Content */
+  .content { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Section Header */
+  .section-header {
+    margin-bottom: 24px;
+  }
+
+  .section-header h2 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .section-header p {
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+
+  .section-header a {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 13px;
+  }
+
+  .section-header a:hover { text-decoration: underline; }
+
+  /* Category Filter */
+  .category-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .cat-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .cat-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .cat-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Library Grid */
+  .lib-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .lib-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .lib-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    transform: translateY(-2px);
+  }
+
+  .lib-card-img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background: #f3f4f6;
+    display: block;
+  }
+
+  .lib-card-body {
+    padding: 14px 16px;
+  }
+
+  .lib-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    text-transform: capitalize;
+  }
+
+  .lib-card-author {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .lib-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  .lib-tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    border-radius: 4px;
+  }
+
+  /* Scripts List */
+  .scripts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+
+  .script-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: all 0.15s;
+  }
+
+  .script-card:hover {
+    border-color: var(--accent);
+    background: rgba(59,130,246,0.02);
+  }
+
+  .script-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(59,130,246,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+
+  .script-name {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .script-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* Skill Section */
+  .skill-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+
+  .skill-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .skill-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .skill-card h3 .icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .skill-card ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .skill-card li {
+    padding: 6px 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .skill-card li:last-child { border-bottom: none; }
+
+  .color-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    margin-right: 8px;
+    vertical-align: middle;
+    border: 1px solid rgba(0,0,0,0.1);
+  }
+
+  /* Mermaid Examples */
+  .mermaid-examples {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 20px;
+  }
+
+  .mermaid-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .mermaid-card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mermaid-card-header h3 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .mermaid-type-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(59,130,246,0.08);
+    color: var(--accent);
+  }
+
+  .mermaid-code {
+    padding: 16px 20px;
+    background: #1e293b;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #e2e8f0;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .mermaid-code .kw { color: #93c5fd; }
+  .mermaid-code .str { color: #86efac; }
+  .mermaid-code .arrow { color: #fbbf24; }
+
+  .mermaid-footer {
+    padding: 12px 20px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    justify-content: center;
+    align-items: center;
+    cursor: zoom-out;
+  }
+
+  .lightbox.active { display: flex; }
+
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 8px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+
+  .lightbox-title {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    background: rgba(0,0,0,0.5);
+    padding: 8px 24px;
+    border-radius: 8px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-secondary);
+  }
+
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+
+  /* Info Banner */
+  .info-banner {
+    background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .info-banner .icon { font-size: 24px; flex-shrink: 0; }
+
+  .info-banner h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .info-banner p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .info-banner code {
+    background: rgba(59,130,246,0.08);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: 'SF Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1><span>Excalidraw</span> Toolkit</h1>
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Search libraries, scripts, tools..." />
+  </div>
+  <div class="stats" id="resultCount"></div>
+</div>
+
+<!-- Tabs -->
+<div class="nav-tabs">
+  <div class="nav-tab active" data-tab="libraries">Libraries <span class="count">190</span></div>
+  <div class="nav-tab" data-tab="scripts">Obsidian Scripts <span class="count">82</span></div>
+  <div class="nav-tab" data-tab="skill">Diagram Skill <span class="count"></span></div>
+  <div class="nav-tab" data-tab="mermaid">Mermaid Converter <span class="count">6</span></div>
+</div>
+
+<!-- Content -->
+<div class="content">
+
+  <!-- Libraries Section -->
+  <div class="section active" id="libraries">
+    <div class="section-header">
+      <h2>Excalidraw Libraries</h2>
+      <p>190 community-contributed icon packs, shapes, and component libraries. Click any card to zoom in.</p>
+      <a href="https://github.com/excalidraw/excalidraw-libraries" target="_blank">github.com/excalidraw/excalidraw-libraries</a>
+    </div>
+    <div class="category-filters" id="catFilters"></div>
+    <div class="lib-grid" id="libGrid"></div>
+  </div>
+
+  <!-- Scripts Section -->
+  <div class="section" id="scripts">
+    <div class="section-header">
+      <h2>Obsidian Excalidraw Scripts</h2>
+      <p>82 automation scripts from the Obsidian Excalidraw plugin's Script Engine Store.</p>
+      <a href="https://github.com/zsviczian/obsidian-excalidraw-plugin" target="_blank">github.com/zsviczian/obsidian-excalidraw-plugin</a>
+    </div>
+    <div class="info-banner">
+      <div class="icon">&#x1f50c;</div>
+      <div>
+        <h3>How to install</h3>
+        <p>Install the Obsidian Excalidraw plugin from Community Plugins, then access Scripts via the Script Engine Store panel inside any Excalidraw drawing.</p>
+      </div>
+    </div>
+    <div class="scripts-grid" id="scriptsGrid"></div>
+  </div>
+
+  <!-- Skill Section -->
+  <div class="section" id="skill">
+    <div class="section-header">
+      <h2>Excalidraw Diagram Skill</h2>
+      <p>A Claude Code skill that generates production-quality <code>.excalidraw</code> diagrams from natural language.</p>
+      <a href="https://github.com/coleam00/excalidraw-diagram-skill" target="_blank">github.com/coleam00/excalidraw-diagram-skill</a>
+    </div>
+    <div class="info-banner">
+      <div class="icon">&#x1f680;</div>
+      <div>
+        <h3>Install this skill</h3>
+        <p>Copy <code>SKILL.md</code> and the <code>references/</code> folder into <code>.claude/skills/excalidraw-diagram/</code> in your project. Then ask Claude to "diagram my API architecture" and it will generate a full <code>.excalidraw</code> file.</p>
+      </div>
+    </div>
+    <div class="skill-overview" id="skillOverview"></div>
+  </div>
+
+  <!-- Mermaid Section -->
+  <div class="section" id="mermaid">
+    <div class="section-header">
+      <h2>Mermaid to Excalidraw</h2>
+      <p>Convert text-based Mermaid diagram syntax into Excalidraw's hand-drawn visual format.</p>
+      <a href="https://github.com/excalidraw/mermaid-to-excalidraw" target="_blank">github.com/excalidraw/mermaid-to-excalidraw</a>
+    </div>
+    <div class="info-banner">
+      <div class="icon">&#x1f3af;</div>
+      <div>
+        <h3>Try it live</h3>
+        <p>Visit <a href="https://mermaid-to-excalidraw.vercel.app" target="_blank" style="color:var(--accent)">mermaid-to-excalidraw.vercel.app</a> to paste Mermaid syntax and get Excalidraw output instantly. Or install via <code>npm i @excalidraw/mermaid-to-excalidraw</code>.</p>
+      </div>
+    </div>
+    <div class="mermaid-examples" id="mermaidExamples"></div>
+  </div>
+
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('active')">
+  <img id="lightboxImg" src="" alt="" />
+  <div class="lightbox-title" id="lightboxTitle"></div>
+</div>
+
+<script>
+// ── DATA ──
+
+const LIBRARIES = [
+  { name: "azure-compute", author: "7demonsrising", img: "7demonsrising/azure-compute.jpg", cat: "cloud" },
+  { name: "azure-containers", author: "7demonsrising", img: null, cat: "cloud" },
+  { name: "azure-general", author: "7demonsrising", img: null, cat: "cloud" },
+  { name: "azure-network", author: "7demonsrising", img: null, cat: "cloud" },
+  { name: "azure-storage", author: "7demonsrising", img: null, cat: "cloud" },
+  { name: "architecture", author: "Arqtangeles", img: "Arqtangeles/architecture-floorplan-symbolsV2.png", cat: "architecture" },
+  { name: "UML-ER-library", author: "BjoernKW", img: "BjoernKW/UML-ER-library.png", cat: "software" },
+  { name: "yellow-box", author: "IvanReznikov", img: "IvanReznikov/yellow-box.png", cat: "general" },
+  { name: "random-figure-drawings", author: "Vasudevatirupathinaidu", img: "Vasudevatirupathinaidu/random-figure-drawings.png", cat: "art" },
+  { name: "logic-gates", author: "aarondiel", img: "aarondiel/logic-gates.jpg", cat: "engineering" },
+  { name: "music-notation", author: "ad115", img: "ad115/music-notation.jpg", cat: "other" },
+  { name: "comms-platform-icons", author: "adamkdean", img: "adamkdean/comms-platform-icons.jpg", cat: "icons" },
+  { name: "3d-coordinate-systems", author: "aimpizza", img: "aimpizza/3d-coordinate-systems-graphs.jpg", cat: "math" },
+  { name: "clocks", author: "aleksandr-hovhannisyan", img: "aleksandr-hovhannisyan/clocks.png", cat: "general" },
+  { name: "elk-stack", author: "alexandertsukanov", img: "alexandertsukanov/elk-stack.jpg", cat: "devops" },
+  { name: "3d-shapes", author: "andreandreandradecosta", img: "andreandreandradecosta/3d-shapes.jpg", cat: "general" },
+  { name: "architecture-diagram-components", author: "anna-pastushko", img: "anna-pastushko/architecture-diagram-components.jpg", cat: "architecture" },
+  { name: "emojis", author: "anumithaapollo12", img: "anumithaapollo12/emojis.png", cat: "icons" },
+  { name: "domain-storytelling", author: "aocgame", img: "aocgame/domainstorytelling.jpg", cat: "software" },
+  { name: "systems-design-components", author: "arach", img: "arach/systems-design-components.jpg", cat: "architecture" },
+  { name: "decision-flow-control", author: "aretecode", img: "aretecode/decision-flow-control.png", cat: "software" },
+  { name: "kubernetes-icons", author: "boemska-nik", img: "boemska-nik/kubernetes-icons.jpg", cat: "devops" },
+  { name: "bullet-journal-trackers", author: "booknerdonmars", img: "booknerdonmars/bullet-journal-trackers.jpg", cat: "other" },
+  { name: "customer-journey-map", author: "braweria", img: "braweria/customer-journey-map.png", cat: "ux" },
+  { name: "code-essentials", author: "cengizhanparlak", img: "cengizhanparlak/code-essentials.jpg", cat: "software" },
+  { name: "domain-driven-design", author: "cespin", img: "cespin/domain-driven-design.jpg", cat: "software" },
+  { name: "aws-architecture-icons", author: "childishgirl", img: "childishgirl/aws-architecture-icons.jpg", cat: "cloud" },
+  { name: "data-platform", author: "chuqbach", img: "chuqbach/data-platform.jpg", cat: "data" },
+  { name: "baby-characters", author: "claracavalcante", img: "claracavalcante/baby-characters.png", cat: "art" },
+  { name: "gcp-icons", author: "clementbosc", img: "clementbosc/gcp-icons.jpg", cat: "cloud" },
+  { name: "cloud", author: "cloud", img: "cloud/cloud.png", cat: "cloud" },
+  { name: "message-queues", author: "coexist", img: "coexist/mq.jpg", cat: "architecture" },
+  { name: "hexagonal-architecture", author: "corlaez", img: "corlaez/hexagonal-architecture.png", cat: "architecture" },
+  { name: "astronomical-symbols", author: "damitr", img: "damitr/astronomical-symbols.jpg", cat: "other" },
+  { name: "scrum-board", author: "danimaniarqsoft", img: "danimaniarqsoft/scrum-board.png", cat: "software" },
+  { name: "dart-flutter-icons", author: "david-prta", img: "david-prta/dart-and-flutter-icons.jpg", cat: "icons" },
+  { name: "data-viz", author: "dbssticky", img: "dbssticky/data-viz.png", cat: "data" },
+  { name: "common-home-network", author: "dday987", img: "dday987/common-home-network-basics.jpg", cat: "networking" },
+  { name: "github-actions", author: "devdaejungyoon", img: "devdaejungyoon/github-actions.jpg", cat: "devops" },
+  { name: "webpage-frames", author: "dhaval_godwani", img: "dhaval_godwani/webpage-frames.jpg", cat: "ux" },
+  { name: "stick-people", author: "dhtoran", img: "dhtoran/stick-people.jpg", cat: "art" },
+  { name: "clouds", author: "dimitrios-fkliaras", img: "dimitrios-fkliaras/clouds.jpg", cat: "general" },
+  { name: "c4-architecture", author: "dmitry-burnyshev", img: "dmitry-burnyshev/c4-architecture.jpg", cat: "architecture" },
+  { name: "archimate", author: "dmtwng", img: "dmtwng/archimate-application-layer.jpg", cat: "architecture" },
+  { name: "screen-resolutions", author: "dpalay", img: "dpalay/common-screen-resolutions.png", cat: "ux" },
+  { name: "drwnio-icons", author: "drwnio", img: "drwnio/drwnio.png", cat: "icons" },
+  { name: "macroeconomics", author: "econ-graphs", img: "econ-graphs/macroeconomics.jpg", cat: "other" },
+  { name: "risk-based-test-strategy", author: "egor-romanov", img: "egor-romanov/risk-based-test-strategy.jpg", cat: "software" },
+  { name: "gantt-2022", author: "eho9734", img: "eho9734/2022-gantt.jpg", cat: "general" },
+  { name: "computers", author: "ei-au", img: "ei-au/computers.png", cat: "icons" },
+  { name: "data-processing", author: "erlina", img: "erlina/data-processing.jpg", cat: "data" },
+  { name: "logos", author: "esteevens", img: "esteevens/logos.png", cat: "icons" },
+  { name: "mobile-kit", author: "excacomp", img: "excacomp/mobile-kit.png", cat: "ux" },
+  { name: "data-science", author: "farisology", img: "farisology/data-science.png", cat: "data" },
+  { name: "awesome-icons", author: "ferminrp", img: "ferminrp/awesome-icons.png", cat: "icons" },
+  { name: "fibre-network", author: "fibreninja", img: "fibreninja/fibre-network.jpg", cat: "networking" },
+  { name: "flow-chart-symbols", author: "finfin", img: "finfin/flow-chart-symbols.jpg", cat: "software" },
+  { name: "fortinet", author: "fortijosh", img: "fortijosh/fortinet.jpg", cat: "networking" },
+  { name: "apple-device-frames", author: "franky47", img: "franky47/apple-devices-frames.png", cat: "ux" },
+  { name: "bpmn", author: "fraoustin", img: "fraoustin/bpmn.jpg", cat: "software" },
+  { name: "android", author: "g-script", img: "g-script/android.png", cat: "ux" },
+  { name: "periodic-table", author: "gabi-as-cosmos", img: "gabi-as-cosmos/periodic-table.png", cat: "other" },
+  { name: "ux-wireframing", author: "gabrielamacakova", img: "gabrielamacakova/basic-ux-wireframing-elements.jpg", cat: "ux" },
+  { name: "stick-figures-collab", author: "gianpaima", img: "gianpaima/stick-figures-collaboration.jpg", cat: "art" },
+  { name: "golang-gophers", author: "gregory", img: "gregory/golang-gophers.jpg", cat: "icons" },
+  { name: "dropdowns", author: "h7y", img: "h7y/dropdowns.png", cat: "ux" },
+  { name: "kafka-streams-topology", author: "hartmut-co-uk", img: "hartmut-co-uk/kafka-streams-topology-design.jpg", cat: "architecture" },
+  { name: "uml-activity-diagram", author: "papacrispy", img: "https-github-com-papacrispy/uml-library-activity-diagram.jpg", cat: "software" },
+  { name: "snowflake-iconography", author: "patrickcuba", img: "https-github-com-patrickcuba/snowflake-iconography.jpg", cat: "data" },
+  { name: "ds-visualizations", author: "sly-dog", img: "https-github-com-sly-dog/ds-visualizations.jpg", cat: "data" },
+  { name: "math-teacher-library", author: "ytrkptl", img: "https-github-com-ytrkptl/math-teacher-library.jpg", cat: "math" },
+  { name: "aws-simple-icons", author: "husainkhambaty", img: "husainkhambaty/aws-simple-icons.png", cat: "cloud" },
+  { name: "web3-crypto-design", author: "ibex-technology", img: "ibex-technology/web3-crypto-solution-design-v1.jpg", cat: "other" },
+  { name: "cyberark", author: "infamousjoeg", img: "infamousjoeg/cyberark.jpg", cat: "networking" },
+  { name: "algorithms-data-structures", author: "intradeus", img: "intradeus/algorithms-and-data-structures-arrays-matrices-trees.jpg", cat: "software" },
+  { name: "information-architecture", author: "inwardmovement", img: "inwardmovement/information-architecture.jpg", cat: "architecture" },
+  { name: "go-icons", author: "ipedrazas", img: "ipedrazas/go-icons.jpg", cat: "icons" },
+  { name: "camunda-platform", author: "itsmestefanjay", img: "itsmestefanjay/camunda-platform-icons.jpg", cat: "devops" },
+  { name: "graphs", author: "jakubpawlina", img: "jakubpawlina/graphs.png", cat: "math" },
+  { name: "arduino-micro", author: "jasoncoelho", img: "jasoncoelho/arduino-micro.png", cat: "engineering" },
+  { name: "atlassian-suite", author: "jatinkrmalik", img: "jatinkrmalik/atlassian-product-suite.jpg", cat: "icons" },
+  { name: "veeam-unofficial", author: "jdelacruz", img: "jdelacruz/veeam_unofficial.png", cat: "devops" },
+  { name: "network-locations", author: "jgodoy", img: "jgodoy/network-locations.jpg", cat: "networking" },
+  { name: "veeam", author: "jhoughes", img: "jhoughes/veeam.png", cat: "devops" },
+  { name: "mathematical-symbols", author: "jjadup", img: "jjadup/mathematical-symbols.jpg", cat: "math" },
+  { name: "traffic-signs", author: "jkattnis", img: "jkattnis/traffic-signs.jpg", cat: "general" },
+  { name: "uml-component-diagram", author: "jordangeurtsen", img: "jordangeurtsen/uml-component-diagram.jpg", cat: "software" },
+  { name: "r-language", author: "jumpingrivers", img: "jumpingrivers/r.png", cat: "data" },
+  { name: "robots", author: "kaligule", img: "kaligule/robots.png", cat: "art" },
+  { name: "piping-instrumentation", author: "kbentekik", img: "kbentekik/piping-and-instrumentation-diagram-p-id.jpg", cat: "engineering" },
+  { name: "common-cloud-apps", author: "kinghavok", img: "kinghavok/some-common-cloud-apps.png", cat: "cloud" },
+  { name: "sticky-notes", author: "kleinpetr", img: "kleinpetr/simple-sticky-notes.jpg", cat: "general" },
+  { name: "data-sources", author: "kvchitrapu", img: "kvchitrapu/data-sources.jpg", cat: "data" },
+  { name: "chickens", author: "kvmet", img: "kvmet/chickens.jpg", cat: "art" },
+  { name: "handdrawn-signs", author: "kwirke", img: "kwirke/some-handdrawn-signs.jpg", cat: "art" },
+  { name: "music-instruments", author: "l8y", img: "l8y/music-instruments.png", cat: "other" },
+  { name: "polygons", author: "lipis", img: "lipis/polygons.png", cat: "general" },
+  { name: "kubernetes-icons-set", author: "lowess", img: "lowess/kubernetes-icons-set.jpg", cat: "devops" },
+  { name: "databricks-architecture", author: "lukethorp", img: "lukethorp/databricks-architecture-icons.jpg", cat: "data" },
+  { name: "office-items", author: "m47812", img: "m47812/office-items.jpg", cat: "general" },
+  { name: "technology-logos", author: "maeddes", img: "maeddes/technology-logos.png", cat: "icons" },
+  { name: "universal-ui-kit", author: "manuelernestog", img: "manuelernestog/universal-ui-kit.jpg", cat: "ux" },
+  { name: "raspberrypi-zero", author: "marcottebear", img: "marcottebear/raspberrypi-zero.png", cat: "engineering" },
+  { name: "devops", author: "markopolo123", img: "markopolo123/dev_ops.png", cat: "devops" },
+  { name: "oracle-cloud-infrastructure", author: "martinberger-ch", img: "martinberger-ch/oracle-cloud-infrastructure-icons.jpg", cat: "cloud" },
+  { name: "github-icons", author: "marwinburesch", img: "marwinburesch/github-icons.png", cat: "icons" },
+  { name: "it-icons", author: "mateuszbaransanok", img: "mateuszbaransanok/it-icons.jpg", cat: "icons" },
+  { name: "fair-web-icons", author: "matthijssloep", img: "matthijssloep/fair-web-icons.jpg", cat: "icons" },
+  { name: "hashicorp", author: "mattias-fjellstrom", img: "mattias-fjellstrom/hashicorp.jpg", cat: "devops" },
+  { name: "wardley-mapping", author: "mayankguptadotcom", img: "mayankguptadotcom/wardley-mapping-canvas.jpg", cat: "architecture" },
+  { name: "google-icons", author: "mguidoti", img: "mguidoti/google-icons.jpg", cat: "icons" },
+  { name: "cloud-design-patterns", author: "michelcaradec", img: "michelcaradec/cloud-design-patterns.png", cat: "cloud" },
+  { name: "redis-grafana", author: "mikhailredis", img: "mikhailredis/redis-grafana.png", cat: "devops" },
+  { name: "javascript-types-values", author: "molibden", img: "molibden/types-and-values-in-javascript.jpg", cat: "software" },
+  { name: "adjustable-arrows", author: "monty", img: "monty/an-adjustable-arrow-shape-that-can-be-modified-in-a-number-of-ways-to-suit-different-use-cases.jpg", cat: "general" },
+  { name: "simple-characters", author: "moochin", img: "moochin/simple-characters.jpg", cat: "art" },
+  { name: "gadgets", author: "morgemoensch", img: "morgemoensch/gadgets.png", cat: "icons" },
+  { name: "circuit-components", author: "mppowell", img: "mppowell/circuit-components.jpg", cat: "engineering" },
+  { name: "dnd-battle-map-tokens", author: "mrmaffen", img: "mrmaffen/dnd-ttrpg-battle-map-creature-tokens.jpg", cat: "other" },
+  { name: "microsoft-fabric", author: "mwc360", img: "mwc360/microsoft-fabric-architecture-icons.jpg", cat: "cloud" },
+  { name: "aws-architecture-icons-v2", author: "narhari-motivaras", img: "narhari-motivaras/aws-architecture-icons.jpg", cat: "cloud" },
+  { name: "ttrpg-clocks", author: "nemeki", img: "nemeki/ttrpg-clocks.jpg", cat: "other" },
+  { name: "cryptocurrencies", author: "newbyca", img: "newbyca/cryptocurrencies.png", cat: "other" },
+  { name: "system-design-icons", author: "niknm", img: "niknm/systemdesignicons.png", cat: "architecture" },
+  { name: "team-topologies", author: "nikordaris", img: "nikordaris/Team-Topologies.png", cat: "architecture" },
+  { name: "nsx-t-vmware", author: "novakkkarel", img: "novakkkarel/nsx-t-vmware.png", cat: "networking" },
+  { name: "bubbles", author: "ocapraro", img: "ocapraro/bubbles.png", cat: "general" },
+  { name: "vmware-architecture", author: "odraghi", img: "odraghi/vmware-architecture-design.jpg", cat: "cloud" },
+  { name: "db-eng", author: "oehrlis", img: "oehrlis/db-eng.png", cat: "data" },
+  { name: "data-vault", author: "patrickcuba", img: "patrickcuba/data-vault.jpg", cat: "data" },
+  { name: "it-logos", author: "pclainchard", img: "pclainchard/it-logos.jpg", cat: "icons" },
+  { name: "basic-shapes", author: "pgilfernandez", img: "pgilfernandez/basic-shapes.png", cat: "general" },
+  { name: "body-builder-kit", author: "pixelass", img: "pixelass/body-builder-kit-1.jpg", cat: "art" },
+  { name: "boardgame", author: "pocomane", img: "pocomane/boardgame.jpg", cat: "other" },
+  { name: "basic-system-design", author: "pratheeshpm", img: "pratheeshpm/basic-system-design.jpg", cat: "architecture" },
+  { name: "chess-set", author: "pret", img: "pret/chess-set.png", cat: "other" },
+  { name: "elixir", author: "r4z4", img: "r4z4/elixir.jpg", cat: "icons" },
+  { name: "raspberrypi3", author: "revolunet", img: "revolunet/raspberrypi3.png", cat: "engineering" },
+  { name: "electrical-engineering", author: "risjain", img: "risjain/electrical-engineering.jpg", cat: "engineering" },
+  { name: "arduino-boards", author: "rkjc", img: "rkjc/arduino-boards.png", cat: "engineering" },
+  { name: "digital-signal-processing", author: "robin-muller", img: "robin-muller/digital-signal-processing.jpg", cat: "engineering" },
+  { name: "computer-parts", author: "rochacbruno", img: "rochacbruno/computer-parts.jpg", cat: "icons" },
+  { name: "azure-cloud-services", author: "rockssk", img: "rockssk/microsoft-azure-cloud-icons.jpg", cat: "cloud" },
+  { name: "system-design", author: "rohanp", img: "rohanp/system-design.png", cat: "architecture" },
+  { name: "network-elements", author: "samu_x86", img: "samu_x86/network-elements.jpg", cat: "networking" },
+  { name: "lo-fi-wireframing", author: "spfr", img: "spfr/lo-fi-wireframing-kit.png", cat: "ux" },
+  { name: "aws-serverless", author: "slobodan", img: "slobodan/aws-serverless.png", cat: "cloud" },
+  { name: "aws-serverless-v2", author: "stojanovic", img: "stojanovic/aws-serverless-icons-v2.jpg", cat: "cloud" },
+  { name: "enterprise-integration", author: "stuc2010", img: "stuc2010/enterprise-integration-patterns.jpg", cat: "architecture" },
+  { name: "medicine", author: "sudotachy", img: "sudotachy/medicine.jpg", cat: "other" },
+  { name: "calendar", author: "surya-teja-venteddu", img: "surya-teja-venteddu/make-your-calendar.jpg", cat: "general" },
+  { name: "maps", author: "swissarmysam", img: "swissarmysam/maps.png", cat: "general" },
+  { name: "logic-gates-v2", author: "thebrahmnicboy", img: "thebrahmnicboy/Logic-Gates.png", cat: "engineering" },
+  { name: "snowflake", author: "thijsdev", img: "thijsdev/snowflake.png", cat: "data" },
+  { name: "organic-chemistry", author: "thrsz", img: "thrsz/organic-chemistry-basics.jpg", cat: "other" },
+  { name: "checkmarks", author: "toman", img: "toman/checkmarks.jpg", cat: "general" },
+  { name: "internet-service-providers", author: "tuckdiaz", img: "tuckdiaz/internet-service-providers.jpg", cat: "networking" },
+  { name: "coordinates", author: "tvoozmagnificent", img: "tvoozmagnificent/coordinates.jpg", cat: "math" },
+  { name: "event-storming", author: "tylerkron", img: "tylerkron/event-storming.jpg", cat: "software" },
+  { name: "misc-azure-icons", author: "ubigene", img: "ubigene/misc-azure-icons.jpg", cat: "cloud" },
+  { name: "synths-and-fx", author: "weareborg", img: "weareborg/synths-and-fx.jpg", cat: "other" },
+  { name: "ecommerce-mobile-ui", author: "webkul", img: "webkul/ecommerce-mobile-ui.jpg", cat: "ux" },
+  { name: "microsoft-365-icons", author: "wictorwilen", img: "wictorwilen/microsoft-365-icons.jpg", cat: "icons" },
+  { name: "data-flow", author: "wmartzh", img: "wmartzh/data-flow.jpg", cat: "data" },
+  { name: "dev-icons", author: "xxxdeveloper", img: "xxxdeveloper/icons.jpg", cat: "icons" },
+  { name: "azure-cloud-services-v2", author: "youritjang", img: "youritjang/azure-cloud-services.jpg", cat: "cloud" },
+  { name: "deep-learning", author: "yuelfei", img: "yuelfei/deep-learning.jpg", cat: "data" },
+  { name: "red-hat", author: "zanetworker", img: "zanetworker/red-hat.jpg", cat: "devops" },
+  { name: "microsoft-apps", author: "zesty-lemur", img: "zesty-lemur/microsoft-apps.jpg", cat: "icons" },
+];
+
+const CATEGORIES = {
+  all: "All",
+  cloud: "Cloud / AWS / Azure / GCP",
+  architecture: "Architecture",
+  software: "Software / UML",
+  devops: "DevOps / CI/CD",
+  data: "Data / Analytics",
+  ux: "UI / UX",
+  icons: "Icons / Logos",
+  networking: "Networking",
+  engineering: "Engineering / Hardware",
+  math: "Math / Science",
+  art: "Art / Characters",
+  general: "General",
+  other: "Other",
+};
+
+const SCRIPTS = [
+  { name: "Auto Layout", icon: "&#x1f4d0;", desc: "Automatically arrange elements on canvas" },
+  { name: "Boolean Operations", icon: "&#x2295;", desc: "Union, intersect, subtract shapes" },
+  { name: "Box Selected Elements", icon: "&#x25a1;", desc: "Wrap selection in a container rectangle" },
+  { name: "Connect Elements", icon: "&#x1f517;", desc: "Auto-connect shapes with arrows" },
+  { name: "ExcaliAI", icon: "&#x1f916;", desc: "AI-powered drawing assistance" },
+  { name: "Elbow Connectors", icon: "&#x21b3;", desc: "Clean right-angle arrow connections" },
+  { name: "Change Shape of Selected", icon: "&#x1f504;", desc: "Swap element shapes without redrawing" },
+  { name: "Mindmap Builder", icon: "&#x1f9e0;", desc: "Build mind maps interactively" },
+  { name: "Mindmap Format", icon: "&#x1f333;", desc: "Auto-format existing elements as mindmap" },
+  { name: "Slideshow", icon: "&#x1f3ac;", desc: "Present drawings as slideshows" },
+  { name: "Add Connector Point", icon: "&#x1f4cc;", desc: "Add connection points to elements" },
+  { name: "Add Next Step in Process", icon: "&#x27a1;", desc: "Quickly extend process flows" },
+  { name: "Concatenate Lines", icon: "&#x1f4cf;", desc: "Merge multiple line segments into one" },
+  { name: "Convert Freedraw to Line", icon: "&#x270f;", desc: "Convert freehand to clean lines" },
+  { name: "Create DrawIO File", icon: "&#x1f4be;", desc: "Export to draw.io format" },
+  { name: "Crop Vintage Mask", icon: "&#x1f5bc;", desc: "Apply vintage crop masks to images" },
+  { name: "Darken Background Color", icon: "&#x1f319;", desc: "Darken selected element backgrounds" },
+  { name: "Lighten Background Color", icon: "&#x2600;", desc: "Lighten selected element backgrounds" },
+  { name: "Expand Rectangles Horizontally", icon: "&#x2194;", desc: "Stretch rectangles wider" },
+  { name: "Expand Rectangles Vertically", icon: "&#x2195;", desc: "Stretch rectangles taller" },
+  { name: "Fixed Horizontal Distance", icon: "&#x1f4d0;", desc: "Set exact spacing between elements" },
+  { name: "Fixed Vertical Distance", icon: "&#x1f4d0;", desc: "Set exact vertical spacing" },
+  { name: "Fixed Inner Distance", icon: "&#x1f4d0;", desc: "Set inner padding of containers" },
+  { name: "Full-Year Calendar Generator", icon: "&#x1f4c5;", desc: "Generate full year calendar drawings" },
+  { name: "Linear Calendar Generator", icon: "&#x1f4c6;", desc: "Generate linear timeline calendars" },
+  { name: "Golden Ratio", icon: "&#x1f33b;", desc: "Apply golden ratio to layouts" },
+  { name: "GPT-Draw-a-UI", icon: "&#x1f916;", desc: "Generate UI from GPT descriptions" },
+  { name: "Grid Selected Images", icon: "&#x1f5bc;", desc: "Arrange images in a grid layout" },
+  { name: "Image Occlusion", icon: "&#x1f441;", desc: "Create occlusion cards for learning" },
+  { name: "Invert Colors", icon: "&#x1f3a8;", desc: "Invert colors of selected elements" },
+  { name: "Normalize Selected Arrows", icon: "&#x27a1;", desc: "Clean up arrow routing" },
+  { name: "Organic Line", icon: "&#x1f4c8;", desc: "Convert lines to organic curves" },
+  { name: "Palette Loader", icon: "&#x1f3a8;", desc: "Load custom color palettes" },
+  { name: "Printable Layout Wizard", icon: "&#x1f5a8;", desc: "Set up print-ready layouts" },
+  { name: "Repeat Elements", icon: "&#x1f503;", desc: "Duplicate elements in patterns" },
+  { name: "Reverse Arrows", icon: "&#x1f504;", desc: "Flip arrow directions" },
+  { name: "Select Elements of Type", icon: "&#x1f50d;", desc: "Select all elements of same type" },
+  { name: "Select Similar Elements", icon: "&#x1f50e;", desc: "Find and select similar elements" },
+  { name: "Set Dimensions", icon: "&#x1f4d0;", desc: "Set exact width/height of elements" },
+  { name: "Set Font Family", icon: "&#x1f524;", desc: "Change fonts across selections" },
+  { name: "Set Grid", icon: "&#x1f4d0;", desc: "Configure grid spacing" },
+  { name: "Shade Master", icon: "&#x1f3a8;", desc: "Advanced shading controls" },
+  { name: "Split Ellipse", icon: "&#x1f535;", desc: "Split ellipses into sections" },
+  { name: "Text Aura", icon: "&#x2728;", desc: "Add glow/aura effects to text" },
+  { name: "Text to Path", icon: "&#x27b0;", desc: "Wrap text along paths/curves" },
+  { name: "Toggle Grid", icon: "&#x25a6;", desc: "Show/hide grid overlay" },
+  { name: "Uniform Size", icon: "&#x1f4d0;", desc: "Make selected elements same size" },
+  { name: "Zoom to Fit Selected", icon: "&#x1f50d;", desc: "Zoom canvas to fit selection" },
+  { name: "Add Link to Existing File", icon: "&#x1f517;", desc: "Link elements to Obsidian files" },
+  { name: "Add Link to New Page", icon: "&#x1f4c4;", desc: "Create & link to new Obsidian page" },
+  { name: "Deconstruct to New Drawing", icon: "&#x2702;", desc: "Extract selection to new .excalidraw" },
+  { name: "Palm Guard", icon: "&#x270b;", desc: "Prevent accidental palm touches" },
+  { name: "Scribble Helper", icon: "&#x270d;", desc: "Assist with handwriting input" },
+  { name: "Excalidraw Collaboration Frame", icon: "&#x1f91d;", desc: "Set up collaboration viewports" },
+  { name: "Excalidraw Writing Machine", icon: "&#x2712;", desc: "Animated handwriting effect" },
+];
+
+const MERMAID_EXAMPLES = [
+  {
+    type: "Flowchart",
+    desc: "Decision trees, process flows, algorithms",
+    code: `graph TD
+    A[User Request] --> B{Authenticated?}
+    B -->|Yes| C[API Gateway]
+    B -->|No| D[Login Page]
+    C --> E{Rate Limited?}
+    E -->|No| F[Process Request]
+    E -->|Yes| G[429 Too Many Requests]
+    F --> H[(Database)]
+    F --> I[Response]`,
+  },
+  {
+    type: "Sequence Diagram",
+    desc: "API calls, service interactions, protocols",
+    code: `sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant A as API
+    participant DB as Database
+
+    U->>F: Click "Submit"
+    F->>A: POST /api/orders
+    A->>DB: INSERT order
+    DB-->>A: order_id: 42
+    A-->>F: 201 Created
+    F-->>U: "Order confirmed!"`,
+  },
+  {
+    type: "Class Diagram",
+    desc: "Object models, type hierarchies, domain models",
+    code: `classDiagram
+    class Animal {
+        +String name
+        +int age
+        +makeSound()
+    }
+    class Dog {
+        +String breed
+        +fetch()
+    }
+    class Cat {
+        +bool isIndoor
+        +purr()
+    }
+    Animal <|-- Dog
+    Animal <|-- Cat`,
+  },
+  {
+    type: "ER Diagram",
+    desc: "Database schemas, entity relationships",
+    code: `erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    ORDER ||--|{ LINE_ITEM : contains
+    PRODUCT ||--o{ LINE_ITEM : "appears in"
+    CUSTOMER {
+        int id PK
+        string name
+        string email
+    }
+    ORDER {
+        int id PK
+        date created_at
+        string status
+    }`,
+  },
+  {
+    type: "State Diagram",
+    desc: "State machines, lifecycle flows",
+    code: `stateDiagram-v2
+    [*] --> Draft
+    Draft --> Review : Submit
+    Review --> Approved : Approve
+    Review --> Draft : Request Changes
+    Approved --> Published : Publish
+    Published --> Archived : Archive
+    Archived --> [*]`,
+  },
+  {
+    type: "Usage Example (TypeScript)",
+    desc: "How to use mermaid-to-excalidraw in code",
+    code: `import { parseMermaidToExcalidraw }
+  from "@excalidraw/mermaid-to-excalidraw";
+
+const { elements, files } =
+  await parseMermaidToExcalidraw(\`
+    graph TD
+      A[Start] --> B[End]
+  \`);
+
+// elements = Excalidraw JSON elements
+// files = embedded file data
+// Render with Excalidraw component`,
+  },
+];
+
+const SKILL_DATA = {
+  patterns: [
+    "Fan-Out (one-to-many radiating)",
+    "Convergence (many-to-one funnel)",
+    "Tree (hierarchy with lines + text)",
+    "Timeline (line + dots + labels)",
+    "Spiral/Cycle (feedback loops)",
+    "Cloud (overlapping ellipses)",
+    "Assembly Line (input -> process -> output)",
+    "Side-by-Side (comparison)",
+    "Gap/Break (phase separation)",
+  ],
+  colors: [
+    { name: "Primary/Neutral", fill: "#3b82f6", stroke: "#1e3a5f" },
+    { name: "Start/Trigger", fill: "#fed7aa", stroke: "#c2410c" },
+    { name: "End/Success", fill: "#a7f3d0", stroke: "#047857" },
+    { name: "Warning/Reset", fill: "#fee2e2", stroke: "#dc2626" },
+    { name: "Decision", fill: "#fef3c7", stroke: "#b45309" },
+    { name: "AI/LLM", fill: "#ddd6fe", stroke: "#6d28d9" },
+    { name: "Error", fill: "#fecaca", stroke: "#b91c1c" },
+  ],
+  process: [
+    "1. Assess depth (simple vs comprehensive)",
+    "2. Research actual specs/APIs",
+    "3. Map concepts to visual patterns",
+    "4. Ensure variety across sections",
+    "5. Sketch eye-flow direction",
+    "6. Generate JSON section-by-section",
+    "7. Render to PNG and validate",
+    "8. Fix and re-render (2-4 loops)",
+  ],
+  files: [
+    "SKILL.md \u2014 Full skill prompt (550 lines)",
+    "references/color-palette.md \u2014 Semantic colors",
+    "references/element-templates.md \u2014 JSON templates",
+    "references/render_excalidraw.py \u2014 PNG renderer",
+    "references/render_template.html \u2014 HTML template",
+    "references/json-schema.md \u2014 Element schema",
+  ],
+};
+
+// ── RENDER ──
+
+const LIB_BASE = "/excalidraw-libraries/libraries/";
+
+function renderLibraries(filter = "all", search = "") {
+  const grid = document.getElementById("libGrid");
+  const s = search.toLowerCase();
+  const filtered = LIBRARIES.filter(l => {
+    if (filter !== "all" && l.cat !== filter) return false;
+    if (s && !l.name.toLowerCase().includes(s) && !l.author.toLowerCase().includes(s) && !l.cat.includes(s)) return false;
+    return true;
+  });
+
+  document.getElementById("resultCount").textContent = `${filtered.length} libraries`;
+
+  grid.innerHTML = filtered.length === 0
+    ? '<div class="empty-state"><div class="icon">&#x1f50d;</div><h3>No libraries found</h3><p>Try a different search or category</p></div>'
+    : filtered.map(l => `
+      <div class="lib-card" onclick="openLightbox('${l.img ? LIB_BASE + l.img : ''}', '${l.name}')">
+        ${l.img
+          ? `<img class="lib-card-img" src="${LIB_BASE + l.img}" alt="${l.name}" loading="lazy" onerror="this.style.display='none'" />`
+          : `<div class="lib-card-img" style="display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:14px">No preview</div>`
+        }
+        <div class="lib-card-body">
+          <div class="lib-card-title">${l.name.replace(/-/g, ' ')}</div>
+          <div class="lib-card-author">by ${l.author}</div>
+          <div class="lib-card-tags"><span class="lib-tag">${CATEGORIES[l.cat] || l.cat}</span></div>
+        </div>
+      </div>
+    `).join('');
+}
+
+function renderCategoryFilters() {
+  const el = document.getElementById("catFilters");
+  el.innerHTML = Object.entries(CATEGORIES).map(([k, v]) =>
+    `<button class="cat-btn ${k === 'all' ? 'active' : ''}" data-cat="${k}">${v}</button>`
+  ).join('');
+
+  el.addEventListener("click", e => {
+    if (!e.target.classList.contains("cat-btn")) return;
+    el.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+    e.target.classList.add("active");
+    renderLibraries(e.target.dataset.cat, document.getElementById("search").value);
+  });
+}
+
+function renderScripts(search = "") {
+  const grid = document.getElementById("scriptsGrid");
+  const s = search.toLowerCase();
+  const filtered = SCRIPTS.filter(sc => !s || sc.name.toLowerCase().includes(s) || sc.desc.toLowerCase().includes(s));
+
+  grid.innerHTML = filtered.map(sc => `
+    <div class="script-card">
+      <div class="script-icon">${sc.icon}</div>
+      <div>
+        <div class="script-name">${sc.name}</div>
+        <div class="script-desc">${sc.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderSkill() {
+  const el = document.getElementById("skillOverview");
+  el.innerHTML = `
+    <div class="skill-card">
+      <h3><span class="icon" style="background:rgba(59,130,246,0.1)">&#x1f3a8;</span> Visual Patterns</h3>
+      <ul>${SKILL_DATA.patterns.map(p => `<li>${p}</li>`).join('')}</ul>
+    </div>
+    <div class="skill-card">
+      <h3><span class="icon" style="background:rgba(16,185,129,0.1)">&#x1f4a1;</span> Design Process</h3>
+      <ul>${SKILL_DATA.process.map(p => `<li>${p}</li>`).join('')}</ul>
+    </div>
+    <div class="skill-card">
+      <h3><span class="icon" style="background:rgba(245,158,11,0.1)">&#x1f308;</span> Semantic Color Palette</h3>
+      <ul>${SKILL_DATA.colors.map(c => `<li><span class="color-swatch" style="background:${c.fill}"></span><span class="color-swatch" style="background:${c.stroke}"></span> ${c.name}</li>`).join('')}</ul>
+    </div>
+    <div class="skill-card">
+      <h3><span class="icon" style="background:rgba(139,92,246,0.1)">&#x1f4c1;</span> Skill Files</h3>
+      <ul>${SKILL_DATA.files.map(f => `<li style="font-family:monospace;font-size:12px">${f}</li>`).join('')}</ul>
+    </div>
+  `;
+}
+
+function renderMermaid() {
+  const el = document.getElementById("mermaidExamples");
+  el.innerHTML = MERMAID_EXAMPLES.map(m => `
+    <div class="mermaid-card">
+      <div class="mermaid-card-header">
+        <span class="mermaid-type-badge">${m.type}</span>
+        <h3>${m.desc}</h3>
+      </div>
+      <div class="mermaid-code">${m.code}</div>
+      <div class="mermaid-footer">Paste into mermaid-to-excalidraw.vercel.app to convert</div>
+    </div>
+  `).join('');
+}
+
+function openLightbox(src, title) {
+  if (!src) return;
+  const lb = document.getElementById("lightbox");
+  const img = document.getElementById("lightboxImg");
+  img.src = src;
+  img.onload = () => lb.classList.add("active");
+  img.onerror = () => { /* don't open if image fails */ };
+  document.getElementById("lightboxTitle").textContent = title.replace(/-/g, ' ');
+  // In case image is cached and onload fires synchronously
+  if (img.complete && img.naturalWidth > 0) lb.classList.add("active");
+}
+
+// ── TABS ──
+
+document.querySelectorAll(".nav-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.tab).classList.add("active");
+
+    const search = document.getElementById("search").value;
+    if (tab.dataset.tab === "libraries") {
+      const activeCat = document.querySelector(".cat-btn.active");
+      renderLibraries(activeCat?.dataset.cat || "all", search);
+    } else if (tab.dataset.tab === "scripts") {
+      renderScripts(search);
+      document.getElementById("resultCount").textContent = "";
+    } else {
+      document.getElementById("resultCount").textContent = "";
+    }
+  });
+});
+
+// ── SEARCH ──
+
+document.getElementById("search").addEventListener("input", e => {
+  const activeTab = document.querySelector(".nav-tab.active").dataset.tab;
+  if (activeTab === "libraries") {
+    const activeCat = document.querySelector(".cat-btn.active");
+    renderLibraries(activeCat?.dataset.cat || "all", e.target.value);
+  } else if (activeTab === "scripts") {
+    renderScripts(e.target.value);
+  }
+});
+
+// Keyboard shortcut
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== document.getElementById("search")) {
+    e.preventDefault();
+    document.getElementById("search").focus();
+  }
+  if (e.key === "Escape") {
+    document.getElementById("lightbox").classList.remove("active");
+  }
+});
+
+// ── INIT ──
+
+renderCategoryFilters();
+renderLibraries();
+renderScripts();
+renderSkill();
+renderMermaid();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+[submodule "excalidraw-libraries"]
+	path = excalidraw-libraries
+	url = https://github.com/excalidraw/excalidraw-libraries.git
+[submodule "excalidraw-diagram-skill"]
+	path = excalidraw-diagram-skill
+	url = https://github.com/coleam00/excalidraw-diagram-skill.git
+[submodule "mermaid-to-excalidraw"]
+	path = mermaid-to-excalidraw
+	url = https://github.com/excalidraw/mermaid-to-excalidraw.git
